@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>For You</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    overflow:hidden;
+    font-family:'Segoe UI', sans-serif;
+    background:
+        radial-gradient(circle at top,
+        #0b0f2a 0%,
+        #050816 40%,
+        #02030a 100%);
+}
+
+/* BACKGROUND */
+#bg{
+    position:fixed;
+    inset:0;
+    z-index:1;
+}
+
+/* DIALOG SCENE */
+#dialogScene{
+    position:fixed;
+    inset:0;
+    z-index:20;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:
+        radial-gradient(circle at top,
+        #101530 0%,
+        #050816 60%,
+        #02030a 100%);
+}
+
+.chat{
+    width:min(90%,500px);
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+}
+
+.msg{
+    padding:14px 18px;
+    border-radius:20px;
+    max-width:75%;
+    font-size:18px;
+    opacity:0;
+    transform:translateY(20px);
+}
+
+.guy{
+    align-self:flex-start;
+    background:rgba(255,255,255,0.08);
+    color:white;
+    border:1px solid rgba(255,255,255,0.08);
+}
+
+.girl{
+    align-self:flex-end;
+    background:rgba(255,77,141,0.2);
+    color:white;
+    border:1px solid rgba(255,77,141,0.3);
+}
+
+#startDialogBtn{
+    margin-top:20px;
+    padding:14px 30px;
+    border:none;
+    border-radius:999px;
+    background:#ff4d8d;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    opacity:0;
+    transform:scale(0.8);
+    box-shadow:0 0 25px rgba(255,77,141,0.4);
+    transition:0.3s;
+}
+
+#startDialogBtn:hover{
+    transform:scale(1.05);
+}
+
+/* MAIN CENTER */
+.center{
+    position:relative;
+    z-index:5;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:22px;
+    text-align:center;
+    opacity:0;
+}
+
+/* TITLE */
+.title{
+    font-size:28px;
+    letter-spacing:16px;
+    text-transform:uppercase;
+    color:#ffffff;
+    text-shadow:
+        0 0 10px rgba(255,77,141,0.4),
+        0 0 25px rgba(255,77,141,0.2);
+
+    animation:glow 3s ease-in-out infinite;
+}
+
+@keyframes glow{
+    0%,100%{
+        transform:scale(1);
+        opacity:0.9;
+    }
+
+    50%{
+        transform:scale(1.03);
+        opacity:1;
+    }
+}
+
+/* BUTTON */
+.btn{
+    padding:16px 44px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,0.15);
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(255,77,141,0.15),
+            rgba(255,255,255,0.05)
+        );
+
+    color:white;
+    cursor:pointer;
+    letter-spacing:4px;
+    transition:0.4s;
+
+    backdrop-filter:blur(10px);
+
+    box-shadow:
+        0 0 20px rgba(255,77,141,0.15);
+}
+
+.btn:hover{
+    transform:scale(1.05);
+
+    box-shadow:
+        0 0 35px rgba(255,77,141,0.35);
+
+    border-color:
+        rgba(255,77,141,0.4);
+}
+
+/* QUOTES */
+#quotes{
+    color:#ff4d8d;
+    font-size:30px;
+    font-weight:bold;
+    opacity:0;
+
+    text-shadow:
+        0 0 15px rgba(255,77,141,0.6),
+        0 0 40px rgba(255,77,141,0.3);
+
+    max-width:80%;
+}
+
+/* RIBBON */
+#ribbon-container{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:52px;
+
+    background:
+        linear-gradient(
+            90deg,
+            rgba(255,77,141,0.25),
+            rgba(255,255,255,0.05),
+            rgba(255,77,141,0.25)
+        );
+
+    overflow:hidden;
+    z-index:10;
+    display:none;
+    align-items:center;
+
+    border-bottom:
+        1px solid rgba(255,255,255,0.2);
+
+    backdrop-filter:blur(12px);
+}
+
+#ribbon-text{
+    white-space:nowrap;
+    color:#fff;
+    font-size:18px;
+    letter-spacing:5px;
+    text-transform:uppercase;
+    font-weight:bold;
+
+    text-shadow:
+        0 0 10px rgba(255,77,141,0.4);
+}
+
+/* NATURE BG */
+.nature-bg{
+    position:fixed;
+    inset:0;
+    opacity:0;
+    z-index:2;
+    pointer-events:none;
+
+    background-image:url('https://images.unsplash.com/photo-1502082604085-f55181745427?auto=format&fit=crop&w=1920&q=80');
+
+    background-size:cover;
+    background-position:center;
+
+    filter:
+        blur(2px)
+        brightness(0.6)
+        saturate(1.2);
+}
+
+/* MOBILE */
+@media(max-width:768px){
+
+    .title{
+        font-size:20px;
+        letter-spacing:10px;
+    }
+
+    .btn{
+        padding:12px 30px;
+        font-size:14px;
+    }
+
+    #quotes{
+        font-size:22px;
+        max-width:90%;
+    }
+
+    .msg{
+        font-size:16px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- DIALOG -->
+<div id="dialogScene">
+
+    <div class="chat">
+
+        <div class="msg guy">
+            Привет Золушка моя
+        </div>
+
+        <div class="msg girl">
+            Привет Момпосий
+        </div>
+
+        <div class="msg guy">
+            Я хотел кое-что тебе сказать...
+        </div>
+
+        <div class="msg girl">
+            Что именно?
+        </div>
+
+        <div class="msg guy">
+          А давай я лучше покажу Нажми кнопку и узнаешь 
+        </div>
+
+        <button id="startDialogBtn">
+            Открыть
+        </button>
+
+    </div>
+
+</div>
+
+<!-- BACKGROUND -->
+<div id="bg"></div>
+
+<!-- NATURE -->
+<div id="nature" class="nature-bg"></div>
+
+<!-- RIBBON -->
+<div id="ribbon-container">
+    <div id="ribbon-text"></div>
+</div>
+
+<!-- MUSIC -->
+<audio id="music" loop>
+    <source src="ilhan-nege-arman (mp3cut.net).mp3" type="audio/mpeg">
+</audio>
+
+<!-- MAIN -->
+<div class="center">
+
+    <h1 id="title" class="title">
+        ONLY FOR YOU
+    </h1>
+
+    <button id="btn" class="btn" onclick="start()">
+        ОТКРЫТЬ
+    </button>
+
+    <div id="quotes"></div>
+
+</div>
+
+<script>
+
+/* DIALOG ANIMATION */
+
+const dialogMessages = document.querySelectorAll(".msg");
+
+dialogMessages.forEach((msg, i) => {
+
+    gsap.to(msg,{
+        opacity:1,
+        y:0,
+        duration:1,
+        delay:i * 1.5
+    });
+
+});
+
+gsap.to("#startDialogBtn",{
+    opacity:1,
+    scale:1,
+    duration:1,
+    delay:dialogMessages.length * 1.5
+});
+
+document
+.getElementById("startDialogBtn")
+.addEventListener("click",()=>{
+
+    gsap.to("#dialogScene",{
+        opacity:0,
+        duration:1.5,
+
+        onComplete:()=>{
+
+            document
+            .getElementById("dialogScene")
+            .style.display="none";
+        }
+    });
+
+    gsap.to(".center",{
+        opacity:1,
+        duration:2
+    });
+
+});
+
+
+/* THREE JS */
+
+let scene, camera, renderer;
+let heartGroup, textMesh, heartParticles;
+
+const isMobile = window.innerWidth < 768;
+const count = isMobile ? 2500 : 5000;
+
+const quotes = [
+    "Raikan, ты — мое самое главное вдохновение.",
+    "Твоя улыбка — это то, ради чего хочется становиться лучше.",
+    "В твоих глазах я нахожу спокойствие и целый мир.",
+    "Ты — самый светлый человек в моей жизни.",
+    "Каждый момент с тобой кажется мне волшебным сном.",
+    "Спасибо, что ты есть — такая настоящая и прекрасная.",
+    "Твоя доброта согревает даже в самый холодный день.",
+    "С тобой я чувствую, что могу покорить любые вершины.",
+    "Ты делаешь каждый мой день особенным и ярким.",
+    "Твой голос — самая приятная музыка для моего сердца.",
+    "Я бесконечно ценю каждое мгновение нашей встречи.",
+    "Ты — тот человек, с которым хочется делить все счастье.",
+    "Ты привнесла в мою жизнь так много тепла и смысла.",
+    "Рядом с тобой я становлюсь самым счастливым на свете.",
+    "Твоя искренность — это то, что меня покорило.",
+    "Ты — мое самое прекрасное и лучшее открытие.",
+    "С тобой время всегда летит незаметно и чудесно.",
+    "В мире нет никого, кто мог бы сравниться с тобой.",
+    "Твоя поддержка для меня дороже любых слов.",
+    "Я очень рад, что нашел тебя в этом огромном мире."
+];
+
+const phrases = [
+    "МОЯ НЕПОДРАЖАЕМАЯ",
+    "МОЯ ЛЮБИМАЯ",
+    "МОЯ ЗОЛУШКА",
+    "МОЯ ВДОХНОВИТЕЛЬНИЦА",
+    "МОЯ ОЧАРОВАТЕЛЬНАЯ",
+    "МОЯ НЕЖНАЯ",
+    "МОЯ СОЛНЕЧНАЯ",
+    "МОЯ БЕСЦЕННАЯ",
+    "МОЯ ВОЛШЕБНАЯ",
+    "МОЯ ЕДИНСТВЕННАЯ",
+    "МОЯ ДОРОГАЯ",
+    "МОЯ КРАСИВАЯ",
+    "МОЯ МИЛАЯ",
+    "МОЯ УЛЫБКА",
+    "МОЯ РАДОСТЬ",
+    "МОЯ НЕОТРАЗИМАЯ",
+    "МОЯ СКАЗКА",
+    "МОЯ ЗВЕЗДОЧКА",
+    "МОЯ НЕПОВТОРИМАЯ",
+    "МОЯ ДУША"
+];
+
+const ribbonContent =
+phrases.join(" • ")
++ " • " +
+phrases.reverse().join(" • ");
+
+
+/* START */
+
+function start(){
+
+    document.getElementById("music").play();
+
+    gsap.to("#title, #btn",{
+        opacity:0,
+        duration:1,
+
+        onComplete:()=>{
+
+            document.getElementById("title").style.display="none";
+            document.getElementById("btn").style.display="none";
+
+        }
+    });
+
+    gsap.to(textMesh.material,{
+        opacity:1,
+        duration:2
+    });
+
+    const positions =
+    heartParticles.geometry.attributes.position.array;
+
+    for(let i=0;i<positions.length;i++){
+
+        gsap.to(positions,{
+
+            [i]:
+            heartParticles.userData.targetPos[i],
+
+            duration:2.5,
+
+            onUpdate:()=>{
+
+                heartParticles
+                .geometry
+                .attributes
+                .position
+                .needsUpdate = true;
+
+            }
+
+        });
+
+    }
+
+    setTimeout(()=>{
+
+        gsap.to(
+            heartParticles.material,
+            {
+                opacity:0,
+                duration:2
+            }
+        );
+
+        gsap.to(
+            textMesh.material,
+            {
+                opacity:0,
+                duration:2,
+                onComplete:showQuotes
+            }
+        );
+
+    },10000);
+
+}
+
+
+/* QUOTES */
+
+function showQuotes(){
+
+    const quotesContainer =
+    document.getElementById("quotes");
+
+    let index = 0;
+
+    function update(){
+
+        if(index < quotes.length){
+
+            quotesContainer.innerText =
+            quotes[index];
+
+            gsap.fromTo(
+                quotesContainer,
+
+                {
+                    opacity:0,
+                    scale:0.8
+                },
+
+                {
+                    opacity:1,
+                    scale:1,
+                    duration:1.5
+                }
+            );
+
+            index++;
+
+            setTimeout(update,3000);
+
+        }else{
+
+            gsap.to(quotesContainer,{
+                opacity:0,
+                duration:1
+            });
+
+            gsap.to("#nature",{
+                opacity:1,
+                duration:4
+            });
+
+            setTimeout(()=>{
+
+                gsap.to(
+                    heartParticles.material,
+                    {
+                        opacity:0.8,
+                        duration:3
+                    }
+                );
+
+                gsap.to(
+                    textMesh.material,
+                    {
+                        opacity:1,
+                        duration:3
+                    }
+                );
+
+                const ribbon =
+                document.getElementById("ribbon-container");
+
+                ribbon.style.display="flex";
+
+                document
+                .getElementById("ribbon-text")
+                .innerText = ribbonContent;
+
+                gsap.to("#ribbon-text",{
+
+                    x:"-50%",
+                    duration:80,
+                    repeat:-1,
+                    ease:"linear"
+
+                });
+
+            },2000);
+
+        }
+
+    }
+
+    update();
+
+}
+
+
+/* SCENE */
+
+scene = new THREE.Scene();
+
+camera =
+new THREE.PerspectiveCamera(
+    75,
+    window.innerWidth/window.innerHeight,
+    0.1,
+    1000
+);
+
+renderer =
+new THREE.WebGLRenderer({
+    alpha:true,
+    antialias:true
+});
+
+renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+);
+
+document
+.getElementById("bg")
+.appendChild(renderer.domElement);
+
+heartGroup = new THREE.Group();
+
+scene.add(heartGroup);
+
+
+/* HEART */
+
+const heartGeom =
+new THREE.BufferGeometry();
+
+const targetPos =
+new Float32Array(count * 3);
+
+const currentPos =
+new Float32Array(count * 3);
+
+for(let i=0;i<count;i++){
+
+    const t =
+    Math.random() * Math.PI * 2;
+
+    targetPos[i*3] =
+    16 * Math.sin(t)**3 / 8;
+
+    targetPos[i*3+1] =
+    (
+        13 * Math.cos(t)
+        - 5 * Math.cos(2*t)
+        - 2 * Math.cos(3*t)
+        - Math.cos(4*t)
+    ) / 8;
+
+    targetPos[i*3+2] =
+    (Math.random()-0.5) * 1.5;
+
+    currentPos[i*3] =
+    (Math.random()-0.5) * 20;
+
+    currentPos[i*3+1] =
+    (Math.random()-0.5) * 20;
+
+    currentPos[i*3+2] =
+    (Math.random()-0.5) * 20;
+
+}
+
+heartGeom.setAttribute(
+    'position',
+    new THREE.BufferAttribute(currentPos,3)
+);
+
+heartParticles =
+new THREE.Points(
+
+    heartGeom,
+
+    new THREE.PointsMaterial({
+
+        size:0.06,
+        color:"#ff4d8d",
+        transparent:true,
+        opacity:0.8
+
+    })
+
+);
+
+heartParticles.userData.targetPos =
+targetPos;
+
+heartGroup.add(heartParticles);
+
+
+/* TEXT */
+
+const loader = new THREE.FontLoader();
+
+loader.load(
+'https://threejs.org/examples/fonts/gentilis_regular.typeface.json',
+
+function(font){
+
+    const textGeometry =
+    new THREE.TextGeometry(
+        'RAIKAN',
+        {
+            font:font,
+            size:0.7,
+            height:0.1
+        }
+    );
+
+    textGeometry.computeBoundingBox();
+
+    textGeometry.translate(
+
+        -0.5 *
+        (
+            textGeometry.boundingBox.max.x
+            -
+            textGeometry.boundingBox.min.x
+        ),
+
+        -0.3,
+
+        0
+    );
+
+    textMesh =
+    new THREE.Mesh(
+
+        textGeometry,
+
+        new THREE.MeshBasicMaterial({
+
+            color:"#ffffff",
+            transparent:true,
+            opacity:0
+
+        })
+
+    );
+
+    heartGroup.add(textMesh);
+
+});
+
+camera.position.z = 5;
+
+
+/* ANIMATION */
+
+function animate(){
+
+    requestAnimationFrame(animate);
+
+    heartGroup.rotation.y += 0.007;
+
+    renderer.render(scene,camera);
+
+}
+
+animate();
+
+
+/* RESIZE */
+
+window.addEventListener("resize",()=>{
+
+    camera.aspect =
+    window.innerWidth/window.innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+});
+
+</script>
+
+</body>
+</html>
